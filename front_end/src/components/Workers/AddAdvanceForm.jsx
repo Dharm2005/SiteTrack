@@ -172,7 +172,7 @@ function AddAdvanceForm({ workerId, onClose }) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-6 py-2.5 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg font-medium hover:from-green-700 hover:to-emerald-700 transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+            className="px-6 py-2.5 bg-gradient-to-r from-red-400 to-rose-400 text-white rounded-lg font-medium hover:from-red-500 hover:to-rose-500 transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
           >
             {isSubmitting ? (
               <div className="flex items-center space-x-2">

@@ -122,6 +122,10 @@ exports.changePassword = async (req, res, next) => {
       return res.status(400).json({ errors: ["User not found"] });
     }
 
+    if (oldPassword == newPassword){
+      return res.status(400).json({ errors: ["New Password can not be same"]})
+    }
+
     const isMatch = await bcrypt.compare(oldPassword, user.password);
     if (!isMatch) {
       return res.status(400).json({ errors: ["Old password is incorrect"] });

@@ -106,18 +106,19 @@ function Memo({ id, siteId, memoType, text, dueDate, createdAt, isSiteCompleted 
 
   const handleComplete = async () => {
     const confirmed = window.confirm("Are you really want to mark completed this memo?");
-
+    
     if (confirmed) {
       try {
-        const res = await completeMemoInDB(id, siteId, { isCompleted: true })
-
+        const res = await completeMemoInDB(id, siteId, { isCompleted: true });
         if (res.success === false) {
-        toast.error(res.message || "Something went wrong");
-        return;
-      }
+          toast.error(res.message || "Something went wrong");
+          return;
+        }
 
-        dispatch(updateMemo(res))
-        setLocalIsCompleted(res.isCompleted);
+        dispatch(updateMemo(res.data));
+        setLocalIsCompleted(res.data.isCompleted);
+        toast.success("Memo completed!");
+
       } catch (error) {
         console.error("Error while completing memo", error);
       }
