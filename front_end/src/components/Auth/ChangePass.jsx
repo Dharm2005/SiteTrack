@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { changePassword } from '../../services/authService';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
+import { LoadingButton } from "../index";
 
 const ChangePass = () => {
   const [formData, setFormData] = useState({
@@ -12,6 +13,7 @@ const ChangePass = () => {
 
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleInputChange = (e) => {
@@ -29,22 +31,25 @@ const ChangePass = () => {
   // Check if passwords match
   const passwordsMatch = formData.newPassword === formData.confirmPassword;
 
+  
   const handleSubmit = async () => {
-    // Prevent submission if passwords don't match
+    if (loading) return;
+
     if (!passwordsMatch) {
       toast.error("Passwords do not match");
       return;
     }
 
+    setLoading(true);
+
     try {
-      
       const { _confirmPassword, ...passData } = formData;
 
       const res = await changePassword(passData);
 
       if (res.success === false) {
         if (res.errors && res.errors.length > 0) {
-          res.errors.forEach(err => toast.error(err))
+          res.errors.forEach(err => toast.error(err));
         } else if (res.error) {
           toast.error(res.error);
         } else {
@@ -53,13 +58,17 @@ const ChangePass = () => {
         return;
       }
 
-      navigate('/')
-      toast.success("Password changed successfully")
+      navigate("/");
+      toast.success("Password changed successfully");
 
     } catch (error) {
-      console.error('Error submiting for change password', error);
+      console.error("Error submitting for change password", error);
+      toast.error("Failed to update password. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
+
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
@@ -87,7 +96,11 @@ const ChangePass = () => {
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg p-8">
-          <div className="space-y-6">
+          <fieldset
+            disabled={loading}
+            aria-busy={loading}
+            className="space-y-6 min-w-0"
+          >
             {/* Old Password Field */}
             <div>
               <label htmlFor="oldPassword" className="block text-sm font-medium text-gray-700 mb-2">
@@ -164,27 +177,31 @@ const ChangePass = () => {
             </div>
 
             {/* Submit Button */}
-            <button
+            <LoadingButton
+              type="button"
               onClick={handleSubmit}
-              disabled={!passwordsMatch && formData.confirmPassword}
-              className={`w-full py-3 px-4 rounded-lg font-medium focus:ring-2 focus:ring-offset-2 transition-colors ${
-                (!passwordsMatch && formData.confirmPassword)
-                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  : 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500'
-              }`}
+              loading={loading}
+              loadingText="Updating password..."
+              disabled={!passwordsMatch && !!formData.confirmPassword}
             >
               Update Password
-            </button>
+            </LoadingButton>
 
             {/* Cancel/Back Button */}
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="w-full bg-gray-100 text-gray-700 py-3 px-4 rounded-lg font-medium hover:bg-gray-200 focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors"
+              disabled={loading}
+              className="w-full bg-gray-100 text-gray-700
+                py-3 px-4 rounded-lg font-medium
+                enabled:hover:bg-gray-200
+                focus:ring-2 focus:ring-gray-500
+                focus:ring-offset-2 transition-colors
+                disabled:opacity-60 disabled:cursor-not-allowed"
             >
               Cancel
             </button>
-          </div>
+          </fieldset>
         </div>
       </div>
     </div>
