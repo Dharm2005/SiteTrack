@@ -7,7 +7,7 @@ import { addNewWorker, updateWorker } from '../../features/workerSlice';
 import { User, Phone, Upload, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import API_BASE_URL from "../../config";
-
+import { LoadingButton } from "../index";
 
 function AddWorkerForm({ siteId, onClose, initialValues }) {
 
@@ -79,6 +79,8 @@ function AddWorkerForm({ siteId, onClose, initialValues }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     setIsSubmitting(true);
 
     try {
@@ -166,116 +168,134 @@ function AddWorkerForm({ siteId, onClose, initialValues }) {
             </p>
           </div>
         </div>
+
         {onClose && (
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            disabled={isSubmitting}
+            className="p-2 enabled:hover:bg-gray-100 rounded-lg
+              transition-colors disabled:opacity-50
+              disabled:cursor-not-allowed"
           >
             <X className="w-5 h-5 text-gray-500" />
           </button>
         )}
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Worker Name */}
-        <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">
-            Worker Name *
-          </label>
-          <div className="relative">
-            <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
-              type="text"
-              name="workerName"
-              value={form.workerName}
-              onChange={handleChange}
-              placeholder="Enter worker's full name"
-              className="w-full pl-10 pr-4 py-3 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-            />
-          </div>
-        </div>
-
-        {/* Mobile Number */}
-        <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">
-            Mobile Number
-          </label>
-          <div className="relative">
-            <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
-              type="tel"
-              name="workerMobile"
-              value={form.workerMobile}
-              onChange={handleChange}
-              placeholder="Enter mobile number"
-              className="w-full pl-10 pr-4 py-3 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-            />
-          </div>
-        </div>
-
-        {/* Worker Image */}
-        <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2">
-            Worker Photo
-          </label>
-
-          {!imagePreview ? (
+      <form onSubmit={handleSubmit} aria-busy={isSubmitting}>
+        <fieldset
+          disabled={isSubmitting}
+          className="space-y-6 min-w-0"
+        >
+          {/* Worker Name */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Worker Name *
+            </label>
             <div className="relative">
+              <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input
-                type="file"
-                name="workerImage"
+                type="text"
+                name="workerName"
+                value={form.workerName}
                 onChange={handleChange}
-                accept="image/*"
-                className="hidden"
-                id="workerImageInput"
+                placeholder="Enter worker's full name"
+                className="w-full pl-10 pr-4 py-3 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
               />
-              <label
-                htmlFor="workerImageInput"
-                className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:bg-gray-50 hover:border-gray-400 transition-colors"
-              >
-                <Upload className="w-8 h-8 text-gray-400 mb-2" />
-                <p className="text-sm text-gray-600">Click to upload worker photo</p>
-                <p className="text-xs text-gray-400 mt-1">PNG, JPG, WebP up to 5MB</p>
-              </label>
             </div>
-          ) : (
-            <div className="relative inline-block">
-              <img
-                src={imagePreview}
-                alt="Worker preview"
-                className="w-32 h-32 object-cover rounded-xl border-2 border-gray-300"
+          </div>
+
+          {/* Mobile Number */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Mobile Number
+            </label>
+            <div className="relative">
+              <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <input
+                type="tel"
+                name="workerMobile"
+                value={form.workerMobile}
+                onChange={handleChange}
+                placeholder="Enter mobile number"
+                className="w-full pl-10 pr-4 py-3 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
               />
+            </div>
+          </div>
+
+          {/* Worker Image */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Worker Photo
+            </label>
+
+            {!imagePreview ? (
+              <div className="relative">
+                <input
+                  type="file"
+                  name="workerImage"
+                  onChange={handleChange}
+                  accept="image/*"
+                  className="hidden"
+                  id="workerImageInput"
+                />
+                <label
+                  htmlFor="workerImageInput"
+                  className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:bg-gray-50 hover:border-gray-400 transition-colors"
+                >
+                  <Upload className="w-8 h-8 text-gray-400 mb-2" />
+                  <p className="text-sm text-gray-600">Click to upload worker photo</p>
+                  <p className="text-xs text-gray-400 mt-1">PNG, JPG, WebP up to 5MB</p>
+                </label>
+              </div>
+            ) : (
+              <div className="relative inline-block">
+                <img
+                  src={imagePreview}
+                  alt="Worker preview"
+                  className="w-32 h-32 object-cover rounded-xl border-2 border-gray-300"
+                />
+                <button
+                  type="button"
+                  onClick={removeImage}
+                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Submit Button */}
+          <div className="flex space-x-4 pt-4">
+        
+            <LoadingButton
+              variant="worker"
+              loading={isSubmitting}
+              loadingText={
+                initialValues ? "Editing Worker..." : "Adding Worker..."
+              }
+            >
+              {initialValues ? "Edit Worker" : "Add Worker"}
+            </LoadingButton>
+
+            {onClose && (
               <button
                 type="button"
-                onClick={removeImage}
-                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+                onClick={onClose}
+                disabled={isSubmitting}
+                className="px-6 py-3 border-2 border-gray-300
+                  text-gray-700 rounded-xl font-semibold
+                  enabled:hover:bg-gray-50 enabled:hover:border-gray-400
+                  transition-all duration-200
+                  disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <X className="w-4 h-4" />
+                Cancel
               </button>
-            </div>
-          )}
-        </div>
-
-        {/* Submit Button */}
-        <div className="flex space-x-4 pt-4">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className={`flex-1 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:from-blue-700 hover:to-purple-700 transition-all duration-200 transform hover:scale-105 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100`}
-          >
-            {isSubmitting ? initialValues ? 'Editing Worker...' : 'Adding Worker...' : initialValues ? 'Edit Worker' : 'Add Worker'}
-          </button>
-
-          {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-semibold hover:bg-gray-50 hover:border-gray-400 transition-all duration-200"
-            >
-              Cancel
-            </button>
-          )}
-        </div>
+            )}
+          </div>
+        </fieldset>
       </form>
     </div>
   )

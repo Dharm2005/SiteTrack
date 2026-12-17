@@ -9,9 +9,9 @@ import { updateSite } from '../../features/siteSlice';
 import { updateSiteToDB } from '../../services/siteService';
 import { getAllManager } from '../../services/managerService';
 import { setManagers } from '../../features/managerSlice';
+import { LoadingButton } from "../index";
 
 import API_BASE_URL from "../../config";
-
 
 function AddSite({ initialValues }) {
   const [form, setForm] = useState(initialValues || {
@@ -23,6 +23,7 @@ function AddSite({ initialValues }) {
   })
   const [imagePreview, setImagePreview] = useState(null);
   const [dragActive, setDragActive] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -63,6 +64,9 @@ function AddSite({ initialValues }) {
   const handleDrag = (e) => {
     e.preventDefault();
     e.stopPropagation();
+
+    if (isSubmitting) return;
+
     if (e.type === "dragenter" || e.type === "dragover") {
       setDragActive(true);
     } else if (e.type === "dragleave") {
@@ -74,6 +78,7 @@ function AddSite({ initialValues }) {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
+    if (isSubmitting) return;
 
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const file = e.dataTransfer.files[0];
@@ -115,8 +120,13 @@ function AddSite({ initialValues }) {
     }
   }, [initialValues]);
 
+  
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
 
     try {
       const formData = new FormData();
@@ -130,33 +140,34 @@ function AddSite({ initialValues }) {
       }
 
       let res;
-      
+
       if (initialValues) {
-        // update
+        // Update existing site
         formData.append("_id", initialValues._id);
         res = await updateSiteToDB(initialValues._id, formData);
       } else {
-        // add new
+        // Add new site
         res = await addSite(formData);
       }
 
-      // 🟢 Handle validation errors
+      // Handle validation errors
       if (res.success === false) {
-        if (res.errors && (res.errors.length > 0)) {
+        if (res.errors && res.errors.length > 0) {
           res.errors.forEach(err => {
             toast.error(`${err.msg}`);
           });
         } else if (res.message) {
-          toast.error(res.message || " Something went wrong");
-          navigate('/')
+          toast.error(res.message || "Something went wrong");
+          navigate("/");
         }
+
         return;
       }
 
-      // 🟢 Success case
-      const siteData = res.site; // backend sends { message, site }
-      if (initialValues) {
+      // Success case
+      const siteData = res.site;
 
+      if (initialValues) {
         dispatch(updateSite(siteData));
         toast.success("Site updated successfully!");
       } else {
@@ -165,13 +176,14 @@ function AddSite({ initialValues }) {
       }
 
       navigate("/");
+
     } catch (error) {
       console.error("Unexpected error while submitting site", error);
       toast.error("Something went wrong!");
+    } finally {
+      setIsSubmitting(false);
     }
   };
-
-
 
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-6">
@@ -185,139 +197,147 @@ function AddSite({ initialValues }) {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Site Name */}
-          <div className="space-y-2">
-            <label htmlFor="siteName" className="block text-sm font-semibold text-gray-700">
-              Site Name
-            </label>
-            <input
-              type="text"
-              id="siteName"
-              name="siteName"
-              value={form.siteName}
-              onChange={handleChange}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="Enter site name"
-            />
-          </div>
+        <form onSubmit={handleSubmit} aria-busy={isSubmitting}>
+          <fieldset disabled={isSubmitting} className="space-y-6 min-w-0">
+            {/* Site Name */}
+            <div className="space-y-2">
+              <label htmlFor="siteName" className="block text-sm font-semibold text-gray-700">
+                Site Name
+              </label>
+              <input
+                type="text"
+                id="siteName"
+                name="siteName"
+                value={form.siteName}
+                onChange={handleChange}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Enter site name"
+              />
+            </div>
 
-          {/* Location */}
-          <div className="space-y-2">
-            <label htmlFor="location" className="block text-sm font-semibold text-gray-700">
-              Location
-            </label>
-            <input
-              type="text"
-              id="location"
-              name="location"
-              value={form.location}
-              onChange={handleChange}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="Enter site location"
-            />
-          </div>
+            {/* Location */}
+            <div className="space-y-2">
+              <label htmlFor="location" className="block text-sm font-semibold text-gray-700">
+                Location
+              </label>
+              <input
+                type="text"
+                id="location"
+                name="location"
+                value={form.location}
+                onChange={handleChange}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Enter site location"
+              />
+            </div>
 
-          {/* Image Upload */}
-          <div className="space-y-2">
-            <label className="block text-sm font-semibold text-gray-700">
-              Site Image
-            </label>
-            {!imagePreview ? (
-              <div
-                className={`relative w-full p-8 border-2 border-dashed rounded-lg transition-colors duration-200 ${dragActive ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-gray-400'
-                  }`}
-                onDragEnter={handleDrag}
-                onDragLeave={handleDrag}
-                onDragOver={handleDrag}
-                onDrop={handleDrop}
-              >
-                <input
-                  type="file"
-                  id="siteImage"
-                  name="siteImage"
-                  accept="image/jpg,image/jpeg,image/png"
-                  onChange={handleChange}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                />
-                <div className="text-center">
-                  <p className="text-sm text-gray-600">
-                    <span className="font-semibold text-blue-600">Click to upload</span> or drag and drop
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1">PNG, JPG, JPEG up to 10MB</p>
-                </div>
-              </div>
-            ) : (
-              <div className="relative">
-                <div className="relative w-full h-48 bg-gray-100 rounded-lg overflow-hidden">
-                  <img
-                    src={imagePreview}
-                    alt="Site preview"
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      console.error('Image failed to load:', imagePreview);
-                      // Fallback: try without /uploads/sites/ prefix
-                      if (imagePreview.includes('/uploads/sites/')) {
-                        e.target.src = imagePreview.replace('/uploads/sites/', '/');
-                      }
-                    }}
+            {/* Image Upload */}
+            <div className="space-y-2">
+              <label className="block text-sm font-semibold text-gray-700">
+                Site Image
+              </label>
+              {!imagePreview ? (
+                <div
+                  className={`relative w-full p-8 border-2 border-dashed rounded-lg transition-colors duration-200 ${dragActive ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-gray-400'
+                    }`}
+                  onDragEnter={handleDrag}
+                  onDragLeave={handleDrag}
+                  onDragOver={handleDrag}
+                  onDrop={handleDrop}
+                >
+                  <input
+                    type="file"
+                    id="siteImage"
+                    name="siteImage"
+                    accept="image/jpg,image/jpeg,image/png"
+                    onChange={handleChange}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   />
-                  <div className="absolute inset-0 bg-black bg-opacity-40 opacity-0 hover:opacity-100 flex items-center justify-center transition-opacity">
-                    <button
-                      type="button"
-                      onClick={removeImage}
-                      className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors"
-                    >
-                      Remove Image
-                    </button>
+                  <div className="text-center">
+                    <p className="text-sm text-gray-600">
+                      <span className="font-semibold text-blue-600">Click to upload</span> or drag and drop
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">PNG, JPG, JPEG up to 10MB</p>
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
+              ) : (
+                <div className="relative">
+                  <div className="relative w-full h-48 bg-gray-100 rounded-lg overflow-hidden">
+                    <img
+                      src={imagePreview}
+                      alt="Site preview"
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        console.error('Image failed to load:', imagePreview);
+                        // Fallback: try without /uploads/sites/ prefix
+                        if (imagePreview.includes('/uploads/sites/')) {
+                          e.target.src = imagePreview.replace('/uploads/sites/', '/');
+                        }
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-black bg-opacity-40 opacity-0 hover:opacity-100 flex items-center justify-center transition-opacity">
+                      <button
+                        type="button"
+                        onClick={removeImage}
+                        className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors"
+                      >
+                        Remove Image
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
 
-          {/* Manager Select */}
-          <div className="space-y-2">
-            <label htmlFor="managerId" className="block text-sm font-semibold text-gray-700">
-              Select Manager
-            </label>
-            <select
-              id="managerId"
-              name="managerId"
-              value={form.managerId}
-              onChange={handleChange}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">-- Select a Manager --</option>
-              {managers.map((m) => (
+            {/* Manager Select */}
+            <div className="space-y-2">
+              <label htmlFor="managerId" className="block text-sm font-semibold text-gray-700">
+                Select Manager
+              </label>
+              <select
+                id="managerId"
+                name="managerId"
+                value={form.managerId}
+                onChange={handleChange}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">-- Select a Manager --</option>
+                {managers.map((m) => (
 
 
-                <option key={m._id} value={m._id.toString()}>
-                  {m.managerName} ({m.userId.username})
-                </option>
-              ))}
-            </select>
-          </div>
+                  <option key={m._id} value={m._id.toString()}>
+                    {m.managerName} ({m.userId.username})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          {/* Submit */}
+            {/* Submit */}
 
-          <div className="flex gap-4">
-            <button
-              type="button"
-              onClick={() => navigate("/")}
-              className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-4 px-4 rounded-lg transition-all duration-200 border border-gray-300"
-            >
-              Cancel
-            </button>
+            <div className="flex gap-4">
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                disabled={isSubmitting}
+                className="flex-1 bg-gray-100 enabled:hover:bg-gray-200
+                  text-gray-700 font-semibold py-4 px-4 rounded-lg
+                  transition-all duration-200 border border-gray-300
+                  disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                Cancel
+              </button>
 
-            <button
-              type="submit"
-              className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold py-4 px-4 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transform hover:scale-[1.02] shadow-lg"
-            >
-              {initialValues ? "Update Site" : "Add Site"}
-            </button>
-          </div>
-
+              <LoadingButton
+                variant="gradient"
+                loading={isSubmitting}
+                loadingText={
+                  initialValues ? "Updating Site..." : "Adding Site..."
+                }
+              >
+                {initialValues ? "Update Site" : "Add Site"}
+              </LoadingButton>
+            </div>
+          </fieldset>
         </form>
       </div>
     </div>

@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 import { addNewExpense, updateExpense } from '../../features/expenseSlice';
 import { Package, Upload, X, IndianRupee, Calendar, Truck, Hash, Scale, Tag, FileText, User, Edit } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { LoadingButton } from "../index";
 
 import API_BASE_URL from "../../config";
 
@@ -191,7 +192,7 @@ function AddExpenseForm({ siteId, onClose, initialValues }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
+    if (isSubmitting) return;
     setIsSubmitting(true);
 
     try {
@@ -320,325 +321,334 @@ function AddExpenseForm({ siteId, onClose, initialValues }) {
         </div>
         {onClose && (
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 hover:bg-gray-100 rounded-md transition-colors"
+            disabled={isSubmitting}
+            className="p-1.5 enabled:hover:bg-gray-100 rounded-md
+              transition-colors disabled:opacity-50
+              disabled:cursor-not-allowed"
           >
             <X className="w-4 h-4 text-gray-500" />
           </button>
         )}
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* First Row: Expense Type, Total Cost, Arrival Date */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Expense Type
-            </label>
-            <div className="relative">
-              <Tag className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <select
-                name="expenseType"
-                value={form.expenseType}
-                onChange={handleChange}
-                className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
-              >
-                {expenseTypeOptions.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
+      <form onSubmit={handleSubmit} aria-busy={isSubmitting}>
+        <fieldset
+          disabled={isSubmitting}
+          className="space-y-4 min-w-0"
+        >
+          {/* First Row: Expense Type, Total Cost, Arrival Date */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Expense Type
+              </label>
+              <div className="relative">
+                <Tag className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <select
+                  name="expenseType"
+                  value={form.expenseType}
+                  onChange={handleChange}
+                  className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
+                >
+                  {expenseTypeOptions.map(option => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Total Cost (₹)
+              </label>
+              <div className="relative">
+                <IndianRupee className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="number"
+                  name="totalCost"
+                  value={form.totalCost}
+                  onChange={handleChange}
+                  min="0"
+                  step="0.01"
+                  placeholder="Enter total cost"
+                  className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Arrival Date
+              </label>
+              <div className="relative">
+                <Calendar className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="date"
+                  name="arrivalDate"
+                  value={form.arrivalDate}
+                  onChange={handleChange}
+                  max={getTodayDate()}
+                  className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Stone Types - Only visible for crushed stone */}
+          {form.expenseType === 'crushedStone' && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Stone Types
+              </label>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
+                {stoneTypeOptions.map(option => (
+                  <label key={option.value} className="flex items-center space-x-2 p-2 border rounded-lg hover:bg-gray-50 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      value={option.value}
+                      checked={stoneTypes.includes(option.value)}
+                      onChange={handleCheckboxChange}
+                      className="rounded border-gray-300 text-green-600 focus:ring-green-500"
+                    />
+                    <span className="text-sm text-gray-700">{option.label}</span>
+                  </label>
                 ))}
-              </select>
+              </div>
+              {stoneTypes.length > 0 && (
+                <div className="mt-2">
+                  <p className="text-sm text-green-600">
+                    Selected: {stoneTypes.map(type => stoneTypeOptions.find(opt => opt.value === type)?.label).join(', ')}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Second Row: Quantity, Unit, Vehicle Number (Conditional quantity and unit) */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {isUnitRequired() ? (
+              <>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Quantity
+                  </label>
+                  <div className="relative">
+                    <Hash className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <input
+                      type="number"
+                      name="quantity"
+                      value={form.quantity}
+                      onChange={handleChange}
+                      min="0"
+                      step="0.01"
+                      placeholder="Enter quantity"
+                      className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Unit
+                    {(form.expenseType === 'petrol' || form.expenseType === 'diesel') && (
+                      <span className="text-blue-600 text-xs ml-1">(Auto-set to Litre)</span>
+                    )}
+                  </label>
+                  <div className="relative">
+                    <Scale className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <select
+                      name="unit"
+                      value={form.unit}
+                      onChange={handleChange}
+                      disabled={form.expenseType === 'petrol' || form.expenseType === 'diesel'}
+                      className={`w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm ${(form.expenseType === 'petrol' || form.expenseType === 'diesel') ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                    >
+                      {allowedUnits.map(unit => (
+                        <option key={unit} value={unit}>
+                          {unit.charAt(0).toUpperCase() + unit.slice(1)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="md:col-span-2"></div>
+            )}
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Vehicle Number
+              </label>
+              <div className="relative">
+                <Truck className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  name="vehicleNumber"
+                  value={form.vehicleNumber}
+                  onChange={handleChange}
+                  placeholder="Enter vehicle number"
+                  className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
+                />
+              </div>
             </div>
           </div>
 
+          {/* Supplier Name Field - Only visible for material and vehicle expenses */}
+          {isSupplierRequired() && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Supplier Name
+              </label>
+              <div className="relative">
+                <User className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  name="supplierName"
+                  value={form.supplierName}
+                  onChange={handleChange}
+                  placeholder="Enter supplier name"
+                  className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Details Field */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Total Cost (₹)
+              Additional Details
             </label>
             <div className="relative">
-              <IndianRupee className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                type="number"
-                name="totalCost"
-                value={form.totalCost}
+              <FileText className="absolute left-2.5 top-3 w-4 h-4 text-gray-400" />
+              <textarea
+                name="details"
+                value={form.details}
                 onChange={handleChange}
-                min="0"
-                step="0.01"
-                placeholder="Enter total cost"
-                className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
+                placeholder="Enter any additional details (optional)"
+                rows="3"
+                className="w-full pl-8 pr-3 py-2.5 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm border-gray-300 resize-none"
               />
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Arrival Date
-            </label>
-            <div className="relative">
-              <Calendar className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                type="date"
-                name="arrivalDate"
-                value={form.arrivalDate}
-                onChange={handleChange}
-                max={getTodayDate()}
-                className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Stone Types - Only visible for crushed stone */}
-        {form.expenseType === 'crushedStone' && (
+          {/* Bill Image Upload */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Stone Types
+              Bill/Receipt Photo
             </label>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
-              {stoneTypeOptions.map(option => (
-                <label key={option.value} className="flex items-center space-x-2 p-2 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    value={option.value}
-                    checked={stoneTypes.includes(option.value)}
-                    onChange={handleCheckboxChange}
-                    className="rounded border-gray-300 text-green-600 focus:ring-green-500"
-                  />
-                  <span className="text-sm text-gray-700">{option.label}</span>
+
+            {!imagePreview ? (
+              <div className="relative">
+                <input
+                  type="file"
+                  name="billImage"
+                  onChange={handleChange}
+                  accept="image/*"
+                  className="hidden"
+                  id="billImageInput"
+                />
+                <label
+                  htmlFor="billImageInput"
+                  className="flex flex-col items-center justify-center w-full h-20 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 hover:border-gray-400 transition-colors"
+                >
+                  <Upload className="w-5 h-5 text-gray-400 mb-1" />
+                  <p className="text-sm text-gray-600">
+                    {isEditMode ? 'Update bill/receipt' : 'Upload bill/receipt'}
+                  </p>
+                  <p className="text-xs text-gray-400">PNG, JPG, WebP up to 5MB</p>
                 </label>
-              ))}
-            </div>
-            {stoneTypes.length > 0 && (
-              <div className="mt-2">
-                <p className="text-sm text-green-600">
-                  Selected: {stoneTypes.map(type => stoneTypeOptions.find(opt => opt.value === type)?.label).join(', ')}
-                </p>
+              </div>
+            ) : (
+              <div className="relative inline-block">
+                <img
+                  src={imagePreview}
+                  alt="Bill preview"
+                  className="w-20 h-20 object-cover rounded-lg border-2 border-gray-300"
+                />
+                <button
+                  type="button"
+                  onClick={removeImage}
+                  className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
               </div>
             )}
           </div>
-        )}
 
-        {/* Second Row: Quantity, Unit, Vehicle Number (Conditional quantity and unit) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {isUnitRequired() ? (
-            <>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Quantity
-                </label>
-                <div className="relative">
-                  <Hash className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type="number"
-                    name="quantity"
-                    value={form.quantity}
-                    onChange={handleChange}
-                    min="0"
-                    step="0.01"
-                    placeholder="Enter quantity"
-                    className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
-                  />
+          {/* Info Notes */}
+          {!isUnitRequired() && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+              <div className="flex items-center space-x-2">
+                <div className="w-3 h-3 bg-blue-500 rounded-full flex items-center justify-center">
+                  <span className="text-white text-xs font-bold">i</span>
                 </div>
+                <p className="text-sm text-blue-700">
+                  For <strong>{expenseTypeOptions.find(opt => opt.value === form.expenseType)?.label}</strong> expenses,
+                  quantity and unit fields are optional.
+                </p>
               </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Unit
-                  {(form.expenseType === 'petrol' || form.expenseType === 'diesel') && (
-                    <span className="text-blue-600 text-xs ml-1">(Auto-set to Litre)</span>
-                  )}
-                </label>
-                <div className="relative">
-                  <Scale className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <select
-                    name="unit"
-                    value={form.unit}
-                    onChange={handleChange}
-                    disabled={form.expenseType === 'petrol' || form.expenseType === 'diesel'}
-                    className={`w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm ${(form.expenseType === 'petrol' || form.expenseType === 'diesel') ? 'bg-gray-100 cursor-not-allowed' : ''}`}
-                  >
-                    {allowedUnits.map(unit => (
-                      <option key={unit} value={unit}>
-                        {unit.charAt(0).toUpperCase() + unit.slice(1)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="md:col-span-2"></div>
+            </div>
           )}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Vehicle Number
-            </label>
-            <div className="relative">
-              <Truck className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                type="text"
-                name="vehicleNumber"
-                value={form.vehicleNumber}
-                onChange={handleChange}
-                placeholder="Enter vehicle number"
-                className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Supplier Name Field - Only visible for material and vehicle expenses */}
-        {isSupplierRequired() && (
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Supplier Name
-            </label>
-            <div className="relative">
-              <User className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                type="text"
-                name="supplierName"
-                value={form.supplierName}
-                onChange={handleChange}
-                placeholder="Enter supplier name"
-                className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Details Field */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Additional Details
-          </label>
-          <div className="relative">
-            <FileText className="absolute left-2.5 top-3 w-4 h-4 text-gray-400" />
-            <textarea
-              name="details"
-              value={form.details}
-              onChange={handleChange}
-              placeholder="Enter any additional details (optional)"
-              rows="3"
-              className="w-full pl-8 pr-3 py-2.5 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm border-gray-300 resize-none"
-            />
-          </div>
-        </div>
-
-        {/* Bill Image Upload */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Bill/Receipt Photo
-          </label>
-
-          {!imagePreview ? (
-            <div className="relative">
-              <input
-                type="file"
-                name="billImage"
-                onChange={handleChange}
-                accept="image/*"
-                className="hidden"
-                id="billImageInput"
-              />
-              <label
-                htmlFor="billImageInput"
-                className="flex flex-col items-center justify-center w-full h-20 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 hover:border-gray-400 transition-colors"
-              >
-                <Upload className="w-5 h-5 text-gray-400 mb-1" />
-                <p className="text-sm text-gray-600">
-                  {isEditMode ? 'Update bill/receipt' : 'Upload bill/receipt'}
+          {(form.expenseType === 'petrol' || form.expenseType === 'diesel') && (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <div className="flex items-center space-x-2">
+                <div className="w-3 h-3 bg-amber-500 rounded-full flex items-center justify-center">
+                  <span className="text-white text-xs font-bold">!</span>
+                </div>
+                <p className="text-sm text-amber-700">
+                  For <strong>{form.expenseType}</strong> expenses, the unit is automatically set to <strong>litre</strong> and cannot be changed.
                 </p>
-                <p className="text-xs text-gray-400">PNG, JPG, WebP up to 5MB</p>
-              </label>
+              </div>
             </div>
-          ) : (
-            <div className="relative inline-block">
-              <img
-                src={imagePreview}
-                alt="Bill preview"
-                className="w-20 h-20 object-cover rounded-lg border-2 border-gray-300"
-              />
+          )}
+
+          {form.expenseType === 'crushedStone' && (
+            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+              <div className="flex items-center space-x-2">
+                <div className="w-3 h-3 bg-green-500 rounded-full flex items-center justify-center">
+                  <span className="text-white text-xs font-bold">✓</span>
+                </div>
+                <p className="text-sm text-green-700">
+                  For <strong>Crushed Stone</strong> expenses, please select at least one stone type from the options above.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex space-x-3 pt-2">
+            
+            <LoadingButton
+              variant={isEditMode ? "expenseEdit" : "expenseAdd"}
+              loading={isSubmitting}
+              loadingText={isEditMode ? "Updating..." : "Adding..."}
+            >
+              {isEditMode ? "Update Expense" : "Add Expense"}
+            </LoadingButton>
+
+            {onClose && (
               <button
                 type="button"
-                onClick={removeImage}
-                className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+                onClick={onClose}
+                disabled={isSubmitting}
+                className="px-4 py-2.5 border border-gray-300
+                  text-gray-700 rounded-lg font-medium
+                  enabled:hover:bg-gray-50 enabled:hover:border-gray-400
+                  transition-all duration-200 text-sm
+                  disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <X className="w-3 h-3" />
+                Cancel
               </button>
-            </div>
-          )}
-        </div>
-
-        {/* Info Notes */}
-        {!isUnitRequired() && (
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-blue-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-xs font-bold">i</span>
-              </div>
-              <p className="text-sm text-blue-700">
-                For <strong>{expenseTypeOptions.find(opt => opt.value === form.expenseType)?.label}</strong> expenses,
-                quantity and unit fields are optional.
-              </p>
-            </div>
+            )}
           </div>
-        )}
-
-        {(form.expenseType === 'petrol' || form.expenseType === 'diesel') && (
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-amber-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-xs font-bold">!</span>
-              </div>
-              <p className="text-sm text-amber-700">
-                For <strong>{form.expenseType}</strong> expenses, the unit is automatically set to <strong>litre</strong> and cannot be changed.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {form.expenseType === 'crushedStone' && (
-          <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-green-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-xs font-bold">✓</span>
-              </div>
-              <p className="text-sm text-green-700">
-                For <strong>Crushed Stone</strong> expenses, please select at least one stone type from the options above.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Action Buttons */}
-        <div className="flex space-x-3 pt-2">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className={`flex-1 ${isEditMode
-              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'
-              : 'bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700'
-              } text-white px-4 py-2.5 rounded-lg font-medium transition-all duration-200 shadow-md disabled:opacity-50 disabled:cursor-not-allowed text-sm`}
-          >
-            {isSubmitting
-              ? (isEditMode ? 'Updating...' : 'Adding...')
-              : (isEditMode ? 'Update Expense' : 'Add Expense')
-            }
-          </button>
-
-          {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 text-sm"
-            >
-              Cancel
-            </button>
-          )}
-        </div>
+        </fieldset>
       </form>
     </div>
   )
